@@ -378,6 +378,60 @@ describe("client.ts - AhClient", () => {
       assert.deepEqual(parsedBody.variables, { productId: 196825 });
     });
 
+    it("fetches nutrition and pack contents via FetchProductNutrition in getProductNutrition", async () => {
+      let parsedBody: any = null;
+      globalThis.fetch = async (input, init) => {
+        parsedBody = JSON.parse(String(init?.body ?? "{}"));
+        return new Response(
+          JSON.stringify({
+            data: {
+              product: {
+                id: 397907,
+                title: "AH Terra Walnoten ongebrand",
+                brand: "AH Terra",
+                salesUnitSize: "200 g",
+                tradeItem: {
+                  gtin: "08719587133484",
+                  contents: {
+                    netContents: ["200.0 Gram"],
+                    servingSize: "25 gram",
+                    drainedWeight: null,
+                    servingsPerPackage: "8.0",
+                    statement: null,
+                    eMark: true,
+                  },
+                  nutritions: [
+                    {
+                      basisQuantity: "100.0 Gram",
+                      servingSizeDescription: "25 gram",
+                      nutrients: [
+                        { type: "ENER-", name: "Energie", value: "2826.0 kJ (685.0 kcal)", dailyValue: null },
+                        { type: "FAT", name: "Vet", value: "65.0 g", dailyValue: null },
+                      ],
+                    },
+                  ],
+                },
+              },
+            },
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } }
+        );
+      };
+
+      const nutrition = await client.getProductNutrition("wi397907");
+      assert.equal(parsedBody.operationName, "FetchProductNutrition");
+      assert.deepEqual(parsedBody.variables, { productId: 397907 });
+      assert.match(String(parsedBody.query), /tradeItem \{\s*gtin/);
+      assert.match(String(parsedBody.query), /nutritions \{/);
+      assert.equal(nutrition.webProductId, "wi397907");
+      assert.equal(nutrition.contentAndWeight.servingSize, "25 gram");
+      assert.equal(nutrition.contentAndWeight.servingsPerPackage, "8.0");
+      assert.deepEqual(nutrition.contentAndWeight.netContents, ["200.0 Gram"]);
+      assert.equal(nutrition.nutritions[0].basisQuantity, "100.0 Gram");
+      assert.equal(nutrition.nutritions[0].nutrients[1].name, "Vet");
+      assert.equal(nutrition.nutritions[0].nutrients[1].value, "65.0 g");
+    });
+
     it("formats repeated ids query parameters in getProductsBulk", async () => {
       let requestedUrl = "";
       globalThis.fetch = async (input) => {

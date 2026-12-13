@@ -2,9 +2,10 @@ import { GRAPHQL_QUERIES } from "../graphql-queries.js";
 import {
   mapGraphqlProduct,
   mapProduct,
+  mapProductNutrition,
   parsePositiveIntId,
 } from "../mappers.js";
-import { AhProduct, Category } from "../types.js";
+import { AhProduct, Category, ProductNutrition } from "../types.js";
 import { AhTransport } from "./transport.js";
 
 export async function searchProducts(
@@ -55,6 +56,23 @@ export async function getProduct(
     throw new Error(`Product not found for ID: ${productId}`);
   }
   return mapGraphqlProduct(resp.data.product);
+}
+
+export async function getProductNutrition(
+  t: AhTransport,
+  productId: string | number
+): Promise<ProductNutrition> {
+  const numericId = parsePositiveIntId(productId, /^wi/i, "product");
+  const resp = await t.graphql<any>(
+    "FetchProductNutrition",
+    GRAPHQL_QUERIES.FetchProductNutrition,
+    { productId: numericId }
+  );
+
+  if (!resp?.data?.product) {
+    throw new Error(`Product not found for ID: ${productId}`);
+  }
+  return mapProductNutrition(resp.data.product);
 }
 
 export async function getProductAlternatives(

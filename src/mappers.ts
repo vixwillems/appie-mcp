@@ -2,8 +2,11 @@ import { getSiteConfig } from "./site.js";
 import {
   AhProduct,
   ClearanceBargain,
+  ContentAndWeight,
   FavoriteList,
   MemberProfile,
+  NutritionValues,
+  ProductNutrition,
   Receipt,
   Recipe,
   ShoppingListItem,
@@ -127,6 +130,73 @@ export function mapGraphqlProduct(p: any): AhProduct {
     availableOnline:
       p.availability?.isOrderable ??
       (p.availability?.online?.status === "ORDERABLE" ? true : undefined),
+  };
+}
+
+function nonEmptyString(value: any): string | undefined {
+  return typeof value === "string" && value.length > 0 ? value : undefined;
+}
+
+/**
+ * Normalize a GraphQL `Product` with `tradeItem.contents`/`nutritions` into
+ * the "Inhoud en gewicht" + "Voedingswaarden" sections of the product page.
+ * Products without trade-item data (e.g. non-food) get empty sections.
+ */
+export function mapProductNutrition(p: any): ProductNutrition {
+  const tradeItem = p?.tradeItem ?? {};
+  const contents = tradeItem.contents ?? {};
+  const netContents = Array.isArray(contents.netContents)
+    ? contents.netContents.map((v: any) => String(v)).filter(Boolean)
+    : [];
+
+  const contentAndWeight: ContentAndWeight = {
+    netContents,
+    ...(nonEmptyString(p?.salesUnitSize) ? { salesUnitSize: p.salesUnitSize } : {}),
+    ...(nonEmptyString(contents.servingSize) ? { servingSize: contents.servingSize } : {}),
+    ...(nonEmptyString(contents.drainedWeight) ? { drainedWeight: contents.drainedWeight } : {}),
+    ...(nonEmptyString(contents.servingsPerPackage)
+      ? { servingsPerPackage: contents.servingsPerPackage }
+      : {}),
+    ...(nonEmptyString(contents.statement) ? { statement: contents.statement } : {}),
+    ...(typeof contents.eMark === "boolean" ? { eMark: contents.eMark } : {}),
+  };
+
+  const nutritions: NutritionValues[] = Array.isArray(tradeItem.nutritions)
+    ? tradeItem.nutritions.map((group: any) => ({
+        ...(nonEmptyString(group?.basisQuantity) ? { basisQuantity: group.basisQuantity } : {}),
+        ...(nonEmptyString(group?.basisQuantityDescription)
+          ? { basisQuantityDescription: group.basisQuantityDescription }
+          : {}),
+        ...(nonEmptyString(group?.servingSize) ? { servingSize: group.servingSize } : {}),
+        ...(nonEmptyString(group?.servingSizeDescription)
+          ? { servingSizeDescription: group.servingSizeDescription }
+          : {}),
+        ...(nonEmptyString(group?.preparationState)
+          ? { preparationState: group.preparationState }
+          : {}),
+        ...(nonEmptyString(group?.dailyValueIntakeReference)
+          ? { dailyValueIntakeReference: group.dailyValueIntakeReference }
+          : {}),
+        nutrients: (Array.isArray(group?.nutrients) ? group.nutrients : [])
+          .map((n: any) => ({
+            ...(nonEmptyString(n?.type) ? { type: n.type } : {}),
+            name: nonEmptyString(n?.name) || nonEmptyString(n?.type) || "",
+            value: typeof n?.value === "string" ? n.value : String(n?.value ?? ""),
+            ...(nonEmptyString(n?.dailyValue) ? { dailyValue: n.dailyValue } : {}),
+          }))
+          .filter((n: any) => n.name || n.value),
+      }))
+    : [];
+
+  return {
+    productId: Number(p?.id) || p?.id,
+    webProductId:
+      p?.id !== undefined && p?.id !== null ? `wi${p.id}` : undefined,
+    title: p?.title || "",
+    ...(nonEmptyString(p?.brand) ? { brand: p.brand } : {}),
+    ...(nonEmptyString(tradeItem.gtin) ? { gtin: tradeItem.gtin } : {}),
+    contentAndWeight,
+    nutritions,
   };
 }
 

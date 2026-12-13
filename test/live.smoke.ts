@@ -40,7 +40,7 @@ describe(`live smoke tests (${getSiteConfig().apiBase})`, () => {
     });
   });
 
-  it("catalog endpoints (search, getProduct, alternatives, bulk, categories, subCategories, suggestions) work live", async () => {
+  it("catalog endpoints (search, getProduct, nutrition, alternatives, bulk, categories, subCategories, suggestions) work live", async () => {
     const client = new AhClient();
 
     const search = await client.searchProducts({ query: "halfvolle melk", size: 3 });
@@ -56,6 +56,14 @@ describe(`live smoke tests (${getSiteConfig().apiBase})`, () => {
 
     const alts = await client.getProductAlternatives(firstId);
     assert.ok(Array.isArray(alts));
+
+    const nutrition = await client.getProductNutrition(firstId);
+    assert.ok(nutrition.contentAndWeight, "expected content-and-weight section");
+    assert.ok(nutrition.nutritions.length > 0, "expected live voedingswaarden for melk");
+    assert.ok(
+      nutrition.nutritions[0].nutrients.length > 0,
+      "expected live nutrients for melk"
+    );
 
     const categories = await client.getCategories();
     assert.ok(categories.length > 0, "expected top-level categories");

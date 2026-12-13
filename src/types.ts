@@ -41,6 +41,49 @@ export interface AhProduct {
   availableOnline?: boolean;
 }
 
+/** One nutrient row from the "Voedingswaarden" table, e.g. Vet 65.0 g. */
+export interface NutrientValue {
+  type?: string;
+  name: string;
+  value: string;
+  /** Reference-intake percentage as shown on the product page, e.g. "37.0%". */
+  dailyValue?: string;
+}
+
+/** One nutrient group: values for a single basis, usually per 100 g/ml. */
+export interface NutritionValues {
+  /** Basis the values are declared for, e.g. "100.0 Gram" or "100.0 Milliliter". */
+  basisQuantity?: string;
+  basisQuantityDescription?: string;
+  servingSize?: string;
+  /** Portion the serving-based values relate to, e.g. "25 gram". */
+  servingSizeDescription?: string;
+  preparationState?: string;
+  dailyValueIntakeReference?: string;
+  nutrients: NutrientValue[];
+}
+
+/** The "Inhoud en gewicht" section of the product page. */
+export interface ContentAndWeight {
+  netContents: string[];
+  salesUnitSize?: string;
+  servingSize?: string;
+  drainedWeight?: string;
+  servingsPerPackage?: string;
+  statement?: string;
+  eMark?: boolean;
+}
+
+export interface ProductNutrition {
+  productId: number | string;
+  webProductId?: string;
+  title: string;
+  brand?: string;
+  gtin?: string;
+  contentAndWeight: ContentAndWeight;
+  nutritions: NutritionValues[];
+}
+
 export interface BonusOffer {
   id: string | number;
   title: string;

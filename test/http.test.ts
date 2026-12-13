@@ -81,7 +81,7 @@ test("Streamable HTTP server: stateful sessions share TtlCache, healthz works, a
     assert.strictEqual(running.getSessionCount(), 1);
 
     const listed = await client1.listTools();
-    assert.strictEqual(listed.tools.length, 27);
+    assert.strictEqual(listed.tools.length, 28);
 
     const stores1 = await client1.callTool({
       name: "ah_search_stores",
@@ -180,7 +180,7 @@ test("Streamable HTTP server: auth, error status codes, and stateless POST fallb
     assert.strictEqual(statelessList.status, 200);
     const listJson = (await statelessList.json()) as any;
     assert.strictEqual(listJson.id, 7);
-    assert.strictEqual(listJson.result.tools.length, 27);
+    assert.strictEqual(listJson.result.tools.length, 28);
 
     const authedClient = new Client({ name: "authed-client", version: "1.0.0" });
     const authedTransport = new StreamableHTTPClientTransport(new URL(running.url), {

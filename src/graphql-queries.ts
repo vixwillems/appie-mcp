@@ -76,6 +76,40 @@ export const GRAPHQL_QUERIES = {
     }
   }`,
 
+  FetchProductNutrition: `query FetchProductNutrition($productId: Int!) {
+    product(id: $productId) {
+      id
+      title
+      brand
+      salesUnitSize
+      tradeItem {
+        gtin
+        contents {
+          netContents
+          servingSize
+          drainedWeight
+          servingsPerPackage
+          statement
+          eMark
+        }
+        nutritions {
+          basisQuantity
+          basisQuantityDescription
+          servingSize
+          servingSizeDescription
+          preparationState
+          dailyValueIntakeReference
+          nutrients {
+            type
+            name
+            value
+            dailyValue
+          }
+        }
+      }
+    }
+  }`,
+
   FetchProductAlternatives: `query FetchProductAlternatives($productId: Int!, $size: PageSize!) {
     productAlternatives(id: $productId, size: $size) {
       products {

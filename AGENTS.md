@@ -30,7 +30,7 @@ MCP server for Albert Heijn (Appie): product search, Bonus deals, shopping lists
 - Tool names are `ah_snake_case`; input schemas use `zod` with `.describe()`; handlers are wrapped in `withJsonTool` from `src/tools/helpers.ts`.
 - Annotations are asserted by tests: read tools `{ readOnlyHint: true }`; additive writes `{ readOnlyHint: false, destructiveHint: false }`; destructive writes `{ readOnlyHint: false, destructiveHint: true }`.
 - Register tools in the matching `src/tools/<domain>.ts` and wire the registrar in `createServer` in `src/index.ts`.
-- The 27-tool set is hardcoded in `test/server.test.ts`, `test/tools.test.ts`, and the `listTools()` assertion in `test/http.test.ts`; the README tool table also lists them. Adding/removing a tool requires updating all of these or tests fail.
+- The 28-tool set is hardcoded in `test/server.test.ts`, `test/tools.test.ts`, and the `listTools()` assertion in `test/http.test.ts`; the README tool table also lists them. Adding/removing a tool requires updating all of these or tests fail.
 - A new cacheable upstream route/GraphQL operation also needs an entry in `src/cache-policy.ts`, keyed by endpoint prefix or exact operation name.
 
 ## Tests

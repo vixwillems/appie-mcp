@@ -53,7 +53,7 @@ export function registerCatalogTools(server: McpServer, c: AhClient): void {
     {
       title: "Get Albert Heijn Product Details",
       description:
-        "Get detailed information for a specific Albert Heijn product: description, nutritional values, allergens, unit sizes, and pricing. Product pages are cached for up to 24 hours.",
+        "Get detailed information for a specific Albert Heijn product: description, unit sizes, and pricing. For nutritional values ('Voedingswaarden') and pack contents ('Inhoud en gewicht'), use ah_get_product_nutrition. Product pages are cached for up to 24 hours.",
       annotations: { readOnlyHint: true },
       inputSchema: z.object({
         product_id: z
@@ -62,6 +62,22 @@ export function registerCatalogTools(server: McpServer, c: AhClient): void {
       }),
     },
     withJsonTool(({ product_id }) => c.getProduct(product_id))
+  );
+
+  server.registerTool(
+    "ah_get_product_nutrition",
+    {
+      title: "Get Product Nutritional Values",
+      description:
+        "Get the nutritional data for a specific Albert Heijn product: the 'Inhoud en gewicht' section (net contents, portion/serving size, servings per package, drained weight) and the 'Voedingswaarden' (nutritional values, usually per 100 g/ml, with per-serving basis and reference-intake percentages where available). Products without nutritional data return empty nutritions. Cached for up to 24 hours.",
+      annotations: { readOnlyHint: true },
+      inputSchema: z.object({
+        product_id: z
+          .string()
+          .describe("Product ID (e.g. 'wi397907' or '397907')"),
+      }),
+    },
+    withJsonTool(({ product_id }) => c.getProductNutrition(product_id))
   );
 
   server.registerTool(

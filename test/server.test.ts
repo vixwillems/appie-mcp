@@ -2,17 +2,18 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createServer } from "../src/index.js";
 
-test("createServer: registers all 27 tools", () => {
+test("createServer: registers all 28 tools", () => {
   const server = createServer();
   const registered = Object.keys((server as any)._registeredTools);
 
-  assert.strictEqual(registered.length, 27);
+  assert.strictEqual(registered.length, 28);
 
   const expectedTools = [
     "ah_login",
     "ah_get_profile",
     "ah_search_products",
     "ah_get_product",
+    "ah_get_product_nutrition",
     "ah_get_product_alternatives",
     "ah_get_categories",
     "ah_get_bonus_offers",

@@ -17,6 +17,7 @@ import {
   ClearanceBargain,
   FavoriteList,
   MemberProfile,
+  ProductNutrition,
   PromoDigestResult,
   Receipt,
   Recipe,
@@ -209,6 +210,11 @@ export class AhClient {
 
   getProduct = (productId: string | number): Promise<AhProduct> =>
     catalog.getProduct(this.transport, productId);
+
+  getProductNutrition = (
+    productId: string | number
+  ): Promise<ProductNutrition> =>
+    catalog.getProductNutrition(this.transport, productId);
 
   getProductAlternatives = (
     productId: string | number

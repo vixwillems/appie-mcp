@@ -58,6 +58,11 @@ const GRAPHQL_CACHE_POLICIES: Record<string, CacheRule> = {
     shouldCache: (payload) =>
       !payload?.errors?.length && Boolean(payload?.data?.product?.id),
   },
+  FetchProductNutrition: {
+    ttl: CACHE_TTL.productDetail,
+    shouldCache: (payload) =>
+      !payload?.errors?.length && Boolean(payload?.data?.product?.id),
+  },
   FetchProductAlternatives: {
     ttl: CACHE_TTL.productDetail,
     shouldCache: (payload) =>

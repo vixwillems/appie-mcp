@@ -95,7 +95,8 @@ Known `ah.be` differences:
 | Tool | Type | Description |
 | :--- | :---: | :--- |
 | `ah_search_products` | Read | Search product catalog by keyword, with price sorting and bonus filters. |
-| `ah_get_product` | Read | Get detailed product info (pricing, nutrition, allergens, unit sizes). |
+| `ah_get_product` | Read | Get detailed product info (pricing, unit sizes). |
+| `ah_get_product_nutrition` | Read | Get *Inhoud en gewicht* (net contents, portion size, servings per package, drained weight) and *Voedingswaarden* (nutrients per 100 g/ml, with RI daily values) for a product. |
 | `ah_get_product_alternatives` | Read | Find brand swaps, store-brand alternatives, or dietary substitutes. |
 | `ah_get_products_bulk` | Read | Fetch product cards in bulk for multiple product IDs (e.g. `['wi196825', 'wi187593']`). |
 | `ah_get_search_suggestions` | Read | Get search query autocomplete keywords and suggestions. |
@@ -169,7 +170,7 @@ contains your tokens.
 
 | Data | TTL | Why |
 | :--- | :---: | :--- |
-| Product detail (`ah_get_product`, `ah_get_product_alternatives`, `ah_get_products_bulk`) | 24 hours | A product page is stable for a day |
+| Product detail (`ah_get_product`, `ah_get_product_nutrition`, `ah_get_product_alternatives`, `ah_get_products_bulk`) | 24 hours | A product page is stable for a day |
 | Categories & sub-categories, stores, Allerhande recipes | 24 hours | Near-static reference data |
 | Product search results | 30 minutes | Offer prices churn daily |
 | Bonus folder, personal Bonus Box, clearance (*vandaag-af*), predictive favorites | 30 minutes | Weekly campaign, daily markdowns |
