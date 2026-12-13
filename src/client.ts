@@ -1,7 +1,8 @@
-import { AUTH_CONFIG, authFetch, getValidAccessToken, loadTokens } from "./auth.js";
+import { authFetch, getValidAccessToken, loadTokens, tokensMatchActiveSite } from "./auth.js";
 import { CacheStats, TtlCache, cacheKey, getSharedCache } from "./cache.js";
 import { CACHE_TTL, cacheKeyFor, cachePolicyFor } from "./cache-policy.js";
 import { mapProduct } from "./mappers.js";
+import { getSiteConfig } from "./site.js";
 import * as bonus from "./services/bonus.js";
 import * as catalog from "./services/catalog.js";
 import * as lists from "./services/lists.js";
@@ -26,13 +27,13 @@ import {
 export { CACHE_TTL };
 
 export class AhClient {
-  private readonly baseUrl: string;
+  private readonly explicitBaseUrl?: string;
   private readonly cache: TtlCache;
   private lastAuthScope: string | null = null;
   private readonly transport: AhTransport;
 
-  constructor(baseUrl: string = AUTH_CONFIG.api_base, cache?: TtlCache) {
-    this.baseUrl = baseUrl;
+  constructor(baseUrl?: string, cache?: TtlCache) {
+    this.explicitBaseUrl = baseUrl;
     this.cache = cache ?? getSharedCache();
     this.transport = {
       request: (endpoint, options) => this.request(endpoint, options),
@@ -40,6 +41,14 @@ export class AhClient {
         this.graphql(operationName, query, variables, options),
       invalidateCache: (prefix) => this.cache.invalidate(prefix),
     };
+  }
+
+  /**
+   * Resolved per request: a token file can select ah.be after this client was
+   * constructed, and the base URL must follow the active storefront.
+   */
+  private get baseUrl(): string {
+    return this.explicitBaseUrl ?? getSiteConfig().apiBase;
   }
 
   cacheStats(): CacheStats {
@@ -52,7 +61,9 @@ export class AhClient {
    */
   private async authScope(): Promise<string> {
     const tokens = await loadTokens();
-    const principal = tokens?.refresh_token || tokens?.access_token;
+    const principal = tokensMatchActiveSite(tokens)
+      ? tokens?.refresh_token || tokens?.access_token
+      : undefined;
     const scope = principal
       ? cacheKey("auth", [principal]).split(" ").pop()!
       : "anonymous";

@@ -15,6 +15,7 @@ import { toolError } from "./tools/helpers.js";
 import { registerListTools } from "./tools/lists.js";
 import { registerReceiptTools } from "./tools/receipts.js";
 import { registerRecipeTools } from "./tools/recipes.js";
+import { setSiteOverride } from "./site.js";
 
 // Load local .env if present
 dotenv.config();
@@ -34,10 +35,9 @@ function loadPackageVersion(): string {
 }
 
 const SERVER_VERSION = loadPackageVersion();
-const client = new AhClient();
 
 export function createServer(customClient?: AhClient): McpServer {
-  const c = customClient || client;
+  const c = customClient || new AhClient();
   const server = new McpServer({
     name: "appie-mcp",
     version: SERVER_VERSION,
@@ -67,20 +67,21 @@ function readFlag(args: string[], name: string): string | undefined {
 }
 
 function isHttpMode(args: string[]): boolean {
-  if (args[0]?.toLowerCase() === "http") return true;
+  const positional = args.filter((arg) => !arg.startsWith("-"));
+  if (positional.some((arg) => arg.toLowerCase() === "http")) return true;
   const flag = readFlag(args, "transport")?.toLowerCase();
   if (flag === "http" || flag === "streamable-http") return true;
   const env = process.env.MCP_TRANSPORT?.toLowerCase();
   return env === "http" || env === "streamable-http";
 }
 
-async function startStdioServer(): Promise<void> {
-  const server = createServer();
+async function startStdioServer(client: AhClient): Promise<void> {
+  const server = createServer(client);
   const transport = new StdioServerTransport();
   await server.connect(transport);
 }
 
-async function startStreamableHttp(args: string[]): Promise<void> {
+async function startStreamableHttp(args: string[], client: AhClient): Promise<void> {
   const portRaw = readFlag(args, "port");
   const port = portRaw !== undefined ? Number.parseInt(portRaw, 10) : undefined;
   const host = readFlag(args, "host");
@@ -119,13 +120,15 @@ async function startStreamableHttp(args: string[]): Promise<void> {
 
 async function main(): Promise<void> {
   const args = process.argv.slice(2);
+  setSiteOverride(readFlag(args, "site"));
+  const client = new AhClient();
   const handled = await runCliCommand(args, client);
   if (handled) return;
 
   if (isHttpMode(args)) {
-    await startStreamableHttp(args);
+    await startStreamableHttp(args, client);
   } else {
-    await startStdioServer();
+    await startStdioServer(client);
   }
 }
 

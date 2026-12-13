@@ -10,6 +10,10 @@ import { resetSharedCache } from "../src/cache.js";
 import { clearAnonymousTokenCache, saveTokens } from "../src/auth.js";
 import { createServer } from "../src/index.js";
 
+// These tests use Dutch hosts and tokens; pin the site so the product default
+// (Belgium) does not change them.
+process.env.APPIE_SITE = "nl";
+
 const json = (body: unknown) =>
   new Response(JSON.stringify(body), {
     status: 200,

@@ -1,5 +1,6 @@
-import { getTokensFilePath, loadTokens, loginCli, refreshTokens } from "./auth.js";
+import { getTokensFilePath, loadTokens, loginCli, refreshTokens, tokensMatchActiveSite } from "./auth.js";
 import { AhClient } from "./client.js";
+import { getActiveSite, getSiteConfig } from "./site.js";
 
 export async function showStatus(client: AhClient): Promise<void> {
   let tokens = await loadTokens();
@@ -14,11 +15,24 @@ export async function showStatus(client: AhClient): Promise<void> {
   console.log("=".repeat(60));
   console.log("📋 ALBERT HEIJN (APPIE) MCP STATUS");
   console.log("=".repeat(60));
+  console.log(`Storefront:   ${getActiveSite()} (${getSiteConfig().apiBase})`);
   console.log(`Token storage: ${getTokensFilePath()}`);
+
+  if (tokens && !tokensMatchActiveSite(tokens)) {
+    console.log(
+      `\n⚠️ The stored session belongs to ah.${tokens.site ?? "nl"}, but the active storefront ` +
+        `is ah.${getActiveSite()}. It cannot be used here — run ` +
+        `'appie-mcp login --site ${getActiveSite()}' to sign in to ah.${getActiveSite()}.`
+    );
+  } else if (tokens) {
+    console.log(`Session site: ${tokens.site || "nl (legacy token file)"}`);
+  }
 
   if (!tokens) {
     console.log("⚠️ No user session found. Operating in anonymous / public search mode.");
-    console.log("\nRun 'npx appie-mcp login' to connect your personal Albert Heijn account.");
+    console.log(
+      `\nRun 'npx appie-mcp login --site ${getActiveSite()}' to connect your personal Albert Heijn account.`
+    );
   } else {
     console.log(`Access Token:  ${tokens.access_token ? "✅ Present" : "❌ Missing"}`);
     console.log(`Refresh Token: ${tokens.refresh_token ? "✅ Active (Permanent)" : "❌ None"}`);
@@ -51,11 +65,24 @@ export async function showStatus(client: AhClient): Promise<void> {
   }
 }
 
+/** First non-flag argument, skipping values of flags that take one. */
+function commandArg(args: string[]): string | undefined {
+  for (let i = 0; i < args.length; i++) {
+    const arg = args[i];
+    if (arg.startsWith("-")) {
+      if (!arg.includes("=") && (arg === "--site" || arg === "--transport")) i++;
+      continue;
+    }
+    return arg.toLowerCase();
+  }
+  return undefined;
+}
+
 export async function runCliCommand(
   args: string[],
   client: AhClient
 ): Promise<boolean> {
-  const cmd = args[0]?.toLowerCase();
+  const cmd = commandArg(args);
   if (cmd === "login") {
     const manual = args.includes("--manual");
     const save = args.includes("--save");

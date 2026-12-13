@@ -7,6 +7,10 @@ import { resolveHttpConfigFromEnv, startHttpServer } from "../src/http.js";
 import { createServer } from "../src/index.js";
 import { MemoryTokenStore, setTokenStore } from "../src/token-store.js";
 
+// Tokens and hosts here are Dutch; pin the site so the product default
+// (Belgium) does not change them.
+process.env.APPIE_SITE = "nl";
+
 test("Streamable HTTP server: stateful sessions share TtlCache, healthz works, and DELETE cleans up", async () => {
   setTokenStore(
     new MemoryTokenStore({

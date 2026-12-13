@@ -5,6 +5,8 @@ export interface TokensData {
   token_type?: string;
   saved_at?: string;
   is_anonymous?: boolean;
+  /** Storefront these tokens belong to. */
+  site?: "nl" | "be";
 }
 
 export interface MemberProfile {

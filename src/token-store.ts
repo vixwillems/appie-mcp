@@ -3,6 +3,7 @@ import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
 import { fileURLToPath } from "node:url";
+import { adoptSiteFromTokens } from "./site.js";
 import { TokensData } from "./types.js";
 
 /**
@@ -397,7 +398,15 @@ export function setTokenStore(store: TokenStore | null): void {
 }
 
 export function loadTokens(): TokensData | null | Promise<TokensData | null> {
-  return getTokenStore().load();
+  const result = getTokenStore().load();
+  if (result && typeof (result as Promise<TokensData | null>).then === "function") {
+    return (result as Promise<TokensData | null>).then((tokens) => {
+      adoptSiteFromTokens(tokens?.site);
+      return tokens;
+    });
+  }
+  adoptSiteFromTokens((result as TokensData | null)?.site);
+  return result;
 }
 
 export function assertTokensPathWritable(): void | Promise<void> {

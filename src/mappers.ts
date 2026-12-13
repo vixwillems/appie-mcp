@@ -1,3 +1,4 @@
+import { getSiteConfig } from "./site.js";
 import {
   AhProduct,
   ClearanceBargain,
@@ -271,11 +272,12 @@ function toRecipeUrl(
   id?: number | string,
   slug?: string | null
 ): string | undefined {
+  const websiteBase = getSiteConfig().websiteBase;
   if (href) {
-    return href.startsWith("http") ? href : `https://www.ah.nl${href}`;
+    return href.startsWith("http") ? href : `${websiteBase}${href}`;
   }
   if (id !== undefined && id !== null && slug) {
-    return `https://www.ah.nl/allerhande/recept/R-R${id}/${slug}`;
+    return `${websiteBase}/allerhande/recept/R-R${id}/${slug}`;
   }
   return undefined;
 }

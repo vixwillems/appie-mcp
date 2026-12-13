@@ -7,6 +7,10 @@ import { TtlCache, cacheKey, stableStringify, resetSharedCache } from "../src/ca
 import { AhClient, CACHE_TTL } from "../src/client.js";
 import { saveTokens, clearAnonymousTokenCache } from "../src/auth.js";
 
+// These tests cover the Dutch storefront; pin the site so the product default
+// (Belgium) does not change them.
+process.env.APPIE_SITE = "nl";
+
 describe("cache.ts - TtlCache", () => {
   it("stores a value and returns it before the TTL expires", () => {
     let now = 1_000;

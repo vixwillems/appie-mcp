@@ -4,6 +4,7 @@ import * as path from "node:path";
 import * as readline from "node:readline/promises";
 import { exec } from "node:child_process";
 import * as https from "node:https";
+import { getActiveSite, getSiteConfig, type AhSite } from "./site.js";
 import { TokensData } from "./types.js";
 import {
   AhAuthError,
@@ -24,25 +25,48 @@ import {
 
 export * from "./token-store.js";
 
+/**
+ * Settings for the active storefront. Getter-based so switching between
+ * ah.nl and ah.be is reflected without rebuilding the module.
+ */
 export const AUTH_CONFIG = {
-  domain: "login.ah.nl",
-  api_base: "https://api.ah.nl",
-  client_id: "appie-android",
-  redirect_uri: "appie://login-exit",
-  user_agent: "Appie/9.47.3",
-  client_name: "Appie",
-  client_version: "9.47.3",
-  application: "NL",
-  locale: "nl-NL",
+  get domain() {
+    return getSiteConfig().loginHost;
+  },
+  get api_base() {
+    return getSiteConfig().apiBase;
+  },
+  get client_id() {
+    return getSiteConfig().clientId;
+  },
+  get redirect_uri() {
+    return "appie://login-exit";
+  },
+  get user_agent() {
+    return `Appie/${getSiteConfig().clientVersion}`;
+  },
+  get client_name() {
+    return getSiteConfig().clientName;
+  },
+  get client_version() {
+    return getSiteConfig().clientVersion;
+  },
+  get application() {
+    return getSiteConfig().application;
+  },
+  get locale() {
+    return getSiteConfig().locale;
+  },
 } as const;
 
 export function buildAuthorizeUrl(): string {
+  const config = getSiteConfig();
   const params = new URLSearchParams({
-    client_id: AUTH_CONFIG.client_id,
+    client_id: config.clientId,
     redirect_uri: AUTH_CONFIG.redirect_uri,
     response_type: "code",
   });
-  return `https://${AUTH_CONFIG.domain}/secure/oauth/authorize?${params.toString()}`;
+  return `https://${config.loginHost}/secure/oauth/authorize?${params.toString()}`;
 }
 
 /**
@@ -57,12 +81,13 @@ export async function authFetch(
   }
 
   let lastErr: any = null;
+  const site = getSiteConfig();
   const mergedHeaders: Record<string, string> = {
-    "User-Agent": AUTH_CONFIG.user_agent,
-    "X-ClientName": AUTH_CONFIG.client_name,
-    "X-ClientVersion": AUTH_CONFIG.client_version,
-    "X-Application": "AHWEBSHOP",
-    "X-Accept-Language": AUTH_CONFIG.locale,
+    "User-Agent": `Appie/${site.clientVersion}`,
+    "X-ClientName": site.clientName,
+    "X-ClientVersion": site.clientVersion,
+    "X-Application": site.application,
+    "X-Accept-Language": site.locale,
     "Deliver-Errors-In-Json": "true",
     ...(options.headers || {}),
   };
@@ -217,9 +242,10 @@ export async function exchangeCode(
     }
   }
 
-  const tokenUrl = `${AUTH_CONFIG.api_base}/mobile-auth/v1/auth/token`;
+  const config = getSiteConfig();
+  const tokenUrl = `${config.apiBase}/mobile-auth/v1/auth/token`;
   const payload = {
-    clientId: AUTH_CONFIG.client_id,
+    clientId: config.clientId,
     code,
   };
 
@@ -240,6 +266,7 @@ export async function exchangeCode(
   const tokens = (await resp.json()) as TokensData;
   tokens.saved_at = new Date().toISOString();
   tokens.is_anonymous = false;
+  tokens.site = getActiveSite();
 
   if (opts.save) {
     await saveTokens(tokens);
@@ -248,11 +275,47 @@ export async function exchangeCode(
   return tokens;
 }
 
+/**
+ * A token file predating site tracking has no `site` field; it can only come
+ * from the Dutch store, which was the only storefront before site support. A
+ * token file saved for one storefront must never be sent to the other's API.
+ */
+export function tokensMatchActiveSite(
+  tokens: TokensData | null | undefined
+): boolean {
+  if (!tokens) return true;
+  return (tokens.site ?? "nl") === getActiveSite();
+}
+
+const warnedSiteMismatch = new Set<string>();
+
+function warnSiteMismatch(tokens: TokensData): void {
+  const tokenSite = tokens.site ?? "nl";
+  const active = getActiveSite();
+  const key = `${tokenSite}:${active}`;
+  if (warnedSiteMismatch.has(key)) return;
+  warnedSiteMismatch.add(key);
+  console.error(
+    `⚠️ Stored Albert Heijn session belongs to ah.${tokenSite}, but the active ` +
+      `storefront is ah.${active}. Using anonymous access instead. Run ` +
+      `'appie-mcp login --site ${active}' to sign in to ah.${active}.`
+  );
+}
+
 let inflightRefresh: Promise<TokensData> | null = null;
 
 export async function refreshTokens(existing?: TokensData): Promise<TokensData> {
   const store = getTokenStore();
   const initialTokens = existing || (await loadTokens());
+  if (initialTokens && !tokensMatchActiveSite(initialTokens)) {
+    const tokenSite = initialTokens.site ?? "nl";
+    throw new AhAuthError(
+      "SITE_MISMATCH",
+      `The stored Albert Heijn session belongs to ah.${tokenSite}, but the ` +
+        `active storefront is ah.${getActiveSite()}. Run 'appie-mcp login --site ` +
+        `${getActiveSite()}' to sign in again.`
+    );
+  }
   const initialRefreshToken = initialTokens?.refresh_token;
   const initialSavedAt = initialTokens?.saved_at;
 
@@ -283,9 +346,10 @@ export async function refreshTokens(existing?: TokensData): Promise<TokensData> 
 
     await assertTokensPathWritable();
 
-    const tokenUrl = `${AUTH_CONFIG.api_base}/mobile-auth/v1/auth/token/refresh`;
+    const config = getSiteConfig();
+    const tokenUrl = `${config.apiBase}/mobile-auth/v1/auth/token/refresh`;
     const payload = {
-      clientId: AUTH_CONFIG.client_id,
+      clientId: config.clientId,
       refreshToken: rToken,
     };
 
@@ -307,6 +371,7 @@ export async function refreshTokens(existing?: TokensData): Promise<TokensData> 
     const refreshed = (await resp.json()) as TokensData;
     refreshed.saved_at = new Date().toISOString();
     refreshed.is_anonymous = false;
+    refreshed.site = getActiveSite();
 
     // Preserve refresh token if the response omitted a rotated token
     if (!refreshed.refresh_token) {
@@ -330,8 +395,9 @@ export async function refreshTokens(existing?: TokensData): Promise<TokensData> 
 }
 
 export async function getAnonymousToken(): Promise<TokensData> {
-  const tokenUrl = `${AUTH_CONFIG.api_base}/mobile-auth/v1/auth/token/anonymous`;
-  const payload = { clientId: AUTH_CONFIG.client_id };
+  const config = getSiteConfig();
+  const tokenUrl = `${config.apiBase}/mobile-auth/v1/auth/token/anonymous`;
+  const payload = { clientId: config.clientId };
 
   const resp = await authFetch(tokenUrl, {
     method: "POST",
@@ -358,7 +424,7 @@ export async function getAnonymousToken(): Promise<TokensData> {
  * brand-new token on every mint, and re-minting per call threw away the cache
  * scope and added an extra round-trip to every upstream fetch.
  */
-let anonymousTokenCache: { accessToken: string; expiresAt: number } | null = null;
+let anonymousTokenCache: { site: AhSite; accessToken: string; expiresAt: number } | null = null;
 
 export function clearAnonymousTokenCache(): void {
   anonymousTokenCache = null;
@@ -366,7 +432,12 @@ export function clearAnonymousTokenCache(): void {
 
 async function getCachedAnonymousToken(): Promise<string> {
   const now = Date.now();
-  if (anonymousTokenCache && anonymousTokenCache.expiresAt > now) {
+  const site = getActiveSite();
+  if (
+    anonymousTokenCache &&
+    anonymousTokenCache.site === site &&
+    anonymousTokenCache.expiresAt > now
+  ) {
     return anonymousTokenCache.accessToken;
   }
 
@@ -374,6 +445,7 @@ async function getCachedAnonymousToken(): Promise<string> {
   const lifetimeMs = Math.max(0, (anon.expires_in ?? 3600) * 1000);
   // Renew a minute early so a request never starts with a dying token.
   anonymousTokenCache = {
+    site,
     accessToken: anon.access_token,
     expiresAt: now + Math.max(0, lifetimeMs - 60_000),
   };
@@ -382,6 +454,10 @@ async function getCachedAnonymousToken(): Promise<string> {
 
 export async function getValidAccessToken(): Promise<string> {
   const tokens = await loadTokens();
+  if (!tokensMatchActiveSite(tokens)) {
+    warnSiteMismatch(tokens!);
+    return getCachedAnonymousToken();
+  }
   let accessToken = tokens?.access_token;
   const { token: refreshToken } = resolveRefreshToken(tokens);
 
@@ -544,10 +620,12 @@ function openInSystemBrowser(url: string) {
 
 export async function loginCli(opts: { manual?: boolean; save?: boolean } = {}): Promise<void> {
   const authUrl = buildAuthorizeUrl();
+  const siteConfig = getSiteConfig();
 
   console.log("=" .repeat(60));
   console.log("🔐 ALBERT HEIJN (APPIE) MCP LOGIN");
   console.log("=" .repeat(60));
+  console.log(`Storefront: ${siteConfig.site} (${siteConfig.apiBase})`);
 
   let capturedUrl: string | null = null;
   let browserHandle: { redirectUrl: string; close: () => Promise<void> } | null = null;

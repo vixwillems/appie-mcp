@@ -46,7 +46,9 @@ export async function getCart(t: AhTransport): Promise<CartSummary> {
   const resp = await t.graphql<{ data?: { basket?: any; order?: any } }>(
     "FetchMyListBasket",
     GRAPHQL_QUERIES.FetchMyListBasket,
-    {}
+    {},
+    // ah.be has no online-order basket; a null basket is a valid answer there.
+    { allowPartialErrorPaths: ["basket", "order"] }
   );
   return {
     basket: resp?.data?.basket || null,

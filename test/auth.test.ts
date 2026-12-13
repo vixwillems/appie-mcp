@@ -18,6 +18,10 @@ import {
 } from "../src/auth.js";
 import { TokensData } from "../src/types.js";
 
+// These tests exercise the Dutch storefront/auth flow; pin the site so the
+// product default (Belgium) can change without rewriting them.
+process.env.APPIE_SITE = "nl";
+
 describe("auth.ts", () => {
   let tmpDir: string;
   let originalAppieTokensFile: string | undefined;

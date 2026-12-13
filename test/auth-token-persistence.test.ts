@@ -11,6 +11,7 @@ fs.writeFileSync(blocker, "not a directory");
 const unwritableFile = path.join(blocker, "appie-mcp", "tokens.json");
 
 process.env.APPIE_TOKENS_FILE = tokensFile;
+process.env.APPIE_SITE = "nl";
 delete process.env.AH_TOKENS_FILE;
 delete process.env.APPIE_REFRESH_TOKEN;
 delete process.env.AH_REFRESH_TOKEN;

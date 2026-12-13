@@ -1,6 +1,7 @@
 import { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import { AhClient } from "../client.js";
+import { getActiveSite, getSiteConfig } from "../site.js";
 import { withJsonTool } from "./helpers.js";
 
 export function registerAccountTools(server: McpServer, c: AhClient): void {
@@ -9,7 +10,7 @@ export function registerAccountTools(server: McpServer, c: AhClient): void {
     {
       title: "Check Albert Heijn Login Status",
       description:
-        "Check authentication status or verify session with Albert Heijn. Returns member identity, Bonus card details, and connection status.",
+        "Check authentication status or verify session with Albert Heijn. Returns the active storefront, member identity, Bonus card details, and connection status.",
       annotations: { readOnlyHint: true },
       inputSchema: z.object({}),
     },
@@ -18,6 +19,8 @@ export function registerAccountTools(server: McpServer, c: AhClient): void {
       return {
         status: "authenticated",
         authenticated: true,
+        storefront: getActiveSite(),
+        api_base: getSiteConfig().apiBase,
         name: profile.name,
         email: profile.email,
         bonus_card: profile.bonusCardNumber,
@@ -43,7 +46,7 @@ export function registerAccountTools(server: McpServer, c: AhClient): void {
     {
       title: "Search Albert Heijn Stores",
       description:
-        "Search nearby Albert Heijn stores by postal code or city name to check opening hours, distance, and facilities. Cached for up to 24 hours.",
+        "Search nearby Albert Heijn stores by postal code or city name to check opening hours, distance, and facilities. Cached for up to 24 hours. The mobile API only knows Dutch stores, also on ah.be.",
       annotations: { readOnlyHint: true },
       inputSchema: z.object({
         query: z
@@ -60,7 +63,7 @@ export function registerAccountTools(server: McpServer, c: AhClient): void {
     {
       title: "Get Online Cart",
       description:
-        "Read-only view of the user's active Albert Heijn online shopping cart and order summary. Always fetched live, never cached.",
+        "Read-only view of the user's active Albert Heijn online shopping cart and order summary. Always fetched live, never cached. ah.be has no online-order cart; the shopping list (ah_get_shopping_list) is what ah.be calls the cart.",
       annotations: { readOnlyHint: true },
       inputSchema: z.object({}),
     },

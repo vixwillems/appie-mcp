@@ -3,12 +3,13 @@ import assert from "node:assert/strict";
 import { MemoryTokenStore, clearAnonymousTokenCache, setTokenStore } from "../src/auth.js";
 import { resetSharedCache } from "../src/cache.js";
 import { AhClient } from "../src/client.js";
+import { getSiteConfig } from "../src/site.js";
 
 /**
- * Opt-in live smoke test against api.ah.nl using an anonymous token.
- * Run with: npm run test:smoke
+ * Opt-in live smoke test against the active storefront using an anonymous
+ * token. Run with: npm run test:smoke (or APPIE_SITE=be npm run test:smoke).
  */
-describe("live smoke tests (api.ah.nl)", () => {
+describe(`live smoke tests (${getSiteConfig().apiBase})`, () => {
   beforeEach(() => {
     setTokenStore(new MemoryTokenStore());
     clearAnonymousTokenCache();
@@ -27,7 +28,10 @@ describe("live smoke tests (api.ah.nl)", () => {
     assert.ok(!("error" in details), `expected recipe details for ${recipes[0].id}`);
     assert.ok(details.ingredients.length > 0, "expected recipe ingredients");
     assert.ok((details.instructions?.length ?? 0) > 0, "expected recipe instructions");
-    assert.ok(details.url?.startsWith("https://www.ah.nl/"), "expected full ah.nl recipe URL");
+    assert.ok(
+      details.url?.startsWith(`${getSiteConfig().websiteBase}/`),
+      `expected full ${getSiteConfig().websiteBase} recipe URL`
+    );
 
     const missing = await client.getRecipeDetails(999999999);
     assert.deepStrictEqual(missing, {

@@ -8,6 +8,10 @@ import { resetSharedCache } from "../src/cache.js";
 import { saveTokens } from "../src/auth.js";
 import { AhProduct } from "../src/types.js";
 
+// Fixtures and expected links here are Dutch; pin the site so the product
+// default (Belgium) does not change them.
+process.env.APPIE_SITE = "nl";
+
 describe("client.ts - AhClient", () => {
   let client: AhClient;
   let tmpDir: string;

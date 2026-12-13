@@ -16,7 +16,8 @@ npm install
 ### 2. Log In
 Run the interactive login command:
 ```bash
-npm run login
+npm run login                          # Albert Heijn Belgium (ah.be), the default
+npm run login -- --site nl             # Albert Heijn Netherlands (ah.nl)
 ```
 * **Seamless Authentication:** Automatically launches Google Chrome in stealth mode, opens Albert Heijn's sign-in page, intercepts the `appie://login-exit` redirect, and saves the tokens to `tokens.json`. No copy-pasting required!
 * **Headless / Manual Fallback:** If you're on a headless server, run `npm run login -- --manual` to paste the authorization redirect manually.
@@ -31,6 +32,54 @@ Verifies your live Albert Heijn connection, checks your Bonus card number, and c
 ```bash
 npm run build
 ```
+
+---
+
+## 🇧🇪 Belgium (`ah.be`) — default
+
+The server targets **Albert Heijn Belgium (`ah.be`)** by default and can run
+against **Albert Heijn Netherlands (`ah.nl`)** instead. The mobile API is the
+same; the storefront differs in hosts, application header and OAuth client ID.
+
+```bash
+# Log in to the Belgian storefront (the default)
+npx appie-mcp login
+# or run the server with no extra arguments
+node dist/index.js
+```
+
+Pick the Dutch storefront with `--site` or `APPIE_SITE`:
+
+```bash
+# Log in to Albert Heijn Netherlands
+npx appie-mcp login --site nl            # or: APPIE_SITE=nl npm run login
+
+# Point an MCP client at the Dutch storefront
+APPIE_SITE=nl node dist/index.js
+# or pass it as an argument
+node dist/index.js --site nl
+```
+
+Precedence: `--site` → `APPIE_SITE` → the site recorded in the token file →
+`be`. The site is written into `tokens.json` at login and restored on the next
+run, so a one-off `--site nl login` keeps using `ah.nl` afterwards. A server
+process serves a single storefront; run two processes to talk to both.
+
+Only one session is stored at a time. If the token file belongs to the other
+storefront, the server falls back to anonymous browsing and tells you to log in
+again for the active site; it never sends `ah.be` tokens to `ah.nl` or the
+reverse.
+
+Known `ah.be` differences:
+
+* **No online-order cart.** `ah_get_cart` returns an empty basket on `ah.be`;
+  the Belgian *mijnlijst* is the shopping list, so use `ah_get_shopping_list`
+  and `ah_add_to_shopping_list`.
+* **Stores are Dutch-only.** The mobile store search knows no Belgian stores,
+  even for Belgian postal codes.
+* Receipts and personal Bonus Box depend on what your Belgian account exposes
+  through this API; anonymous browsing, product search, Bonus folder, recipes
+  and shopping lists are verified to work.
 
 ---
 
@@ -166,6 +215,20 @@ Add this to your `claude_desktop_config.json`:
     "appie": {
       "command": "node",
       "args": ["/Users/robert/Developer/appie-mcp/dist/index.js"]
+    }
+  }
+}
+```
+
+For the Dutch storefront, add the site argument (or set `APPIE_SITE=nl` in
+the server environment):
+
+```json
+{
+  "mcpServers": {
+    "appie-nl": {
+      "command": "node",
+      "args": ["/Users/robert/Developer/appie-mcp/dist/index.js", "--site", "nl"]
     }
   }
 }
